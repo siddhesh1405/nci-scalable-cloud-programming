@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Public Transport Operations</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=8">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
@@ -191,7 +191,10 @@
                             <h2>Journey Map</h2>
                             <p>Scheduled route path and stop coordinates</p>
                         </div>
-                        <div id="journeyMap" class="journey-map"></div>
+                        <div class="journey-map-wrapper">
+                            <div id="journeyMap" class="journey-map"></div>
+                            <div id="journeyMapLoading" class="journey-map-loading hidden">Loading journey map...</div>
+                        </div>
                         <div class="map-legend">
                             <span><span class="legend-stop"></span> Scheduled Stop</span>
                             <span><span class="legend-latest"></span> Latest Realtime Update</span>
@@ -345,6 +348,6 @@
         </main>
     </div>
 
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>

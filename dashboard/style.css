@@ -548,11 +548,28 @@ td {
     margin-bottom: 14px;
 }
 
+.journey-map-wrapper {
+    position: relative;
+}
+
 .journey-map {
     height: 500px;
     overflow: hidden;
     border: 1px solid var(--border-color);
     border-radius: 8px;
+}
+
+.journey-map-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 8px;
+    z-index: 1000;
 }
 
 .map-legend {
