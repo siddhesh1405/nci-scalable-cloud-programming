@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Transport Operations</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css?v=7">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-mark">PT</div>
+                <div>
+                    <p class="sidebar-title">Transport Operations</p>
+                    <p class="sidebar-subtitle">Network Monitoring</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Application navigation">
+                <button type="button" class="nav-link active" data-view="overview">Overview</button>
+                <button type="button" class="nav-link" data-view="live-trips">Live Trips</button>
+                <button type="button" class="nav-link" data-view="routes">Routes</button>
+                <button type="button" class="nav-link" data-view="analytics">Analytics</button>
+            </nav>
+
+            <div class="sidebar-status">
+                <span class="status-dot"></span>
+                Realtime Feed
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1 id="pageTitle">Overview</h1>
+                    <p id="pageSubtitle">Realtime public transport network monitoring</p>
+                </div>
+                <div class="header-actions">
+                    <span class="status-indicator" id="feedStatusIndicator">
+                        <span class="status-dot"></span>
+                        <span id="feedStatusText">Realtime Feed</span>
+                    </span>
+                    <span class="feed-time" id="latestFeedEvent">Latest feed event: --</span>
+                    <span class="feed-time" id="lastUpdated">Dashboard refreshed: --</span>
+                    <button type="button" id="refreshButton" class="primary-button">Refresh</button>
+                </div>
+            </header>
+
+            <section class="state-panel" id="messagePanel">
+                <p id="messageText"></p>
+                <button type="button" id="retryButton" class="secondary-button hidden">Retry</button>
+            </section>
+
+            <section class="view active" id="overviewView">
+                <div class="summary-grid">
+                    <article class="summary-card">
+                        <p class="card-label">Live Services</p>
+                        <h2 id="liveServices">--</h2>
+                        <p class="card-note">Unique realtime trips</p>
+                    </article>
+                    <article class="summary-card">
+                        <p class="card-label">Delayed Services</p>
+                        <h2 id="delayedServices">--</h2>
+                        <p class="card-note">Minor delay or worse</p>
+                    </article>
+                    <article class="summary-card">
+                        <p class="card-label">Severe Delays</p>
+                        <h2 id="severeServices">--</h2>
+                        <p class="card-note">Above 15 minutes</p>
+                    </article>
+                    <article class="summary-card">
+                        <p class="card-label">Average Live Delay</p>
+                        <h2 id="averageLiveDelay">--</h2>
+                        <p class="card-note">Across known delays</p>
+                    </article>
+                </div>
+
+                <section class="content-grid">
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <h2>Most Delayed Services</h2>
+                            <p>Top realtime services by current delay</p>
+                        </div>
+                        <div class="service-list" id="mostDelayedServices"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <h2>Live Delay Snapshot</h2>
+                            <p>Current delay for the most delayed services</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="overviewDelayChart"></canvas>
+                        </div>
+                    </article>
+                </section>
+            </section>
+
+            <section class="view" id="liveTripsView">
+                <section class="panel">
+                    <div class="panel-heading split-heading">
+                        <div>
+                            <h2>Live Trips</h2>
+                            <p>Realtime service information by route</p>
+                        </div>
+                    </div>
+
+                    <div class="table-controls live-controls">
+                        <label for="liveTripSearch">Search</label>
+                        <input type="search" id="liveTripSearch" placeholder="Route, service name, destination">
+
+                        <label for="liveTripStatus">Status</label>
+                        <select id="liveTripStatus">
+                            <option value="all">All statuses</option>
+                            <option value="Early">Early</option>
+                            <option value="On Time">On Time</option>
+                            <option value="Minor Delay">Minor Delay</option>
+                            <option value="Delayed">Delayed</option>
+                            <option value="Severe Delay">Severe Delay</option>
+                            <option value="Unknown">Unknown</option>
+                        </select>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Route</th>
+                                    <th>Service / Route Name</th>
+                                    <th>Destination</th>
+                                    <th>Start Time</th>
+                                    <th>Current Delay</th>
+                                    <th>Status</th>
+                                    <th>Latest Stop Update</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveTripsBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <section class="view" id="tripDetailsView">
+                <button type="button" id="backToLiveTripsButton" class="secondary-button back-button">Back to Live Trips</button>
+
+                <section class="panel">
+                    <div class="trip-heading">
+                        <div>
+                            <h2 id="tripTitle">Journey</h2>
+                            <p id="tripSubtitle">Loading journey information...</p>
+                        </div>
+                        <span id="tripStatusBadge"></span>
+                    </div>
+
+                    <div class="detail-grid">
+                        <article class="detail-card">
+                            <p>Trip ID</p>
+                            <h3 id="tripIdValue">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Stops</p>
+                            <h3 id="tripStopCount">--</h3>
+                        </article>
+                        <article class="detail-card highlight-card">
+                            <p>Current Delay</p>
+                            <h3 id="tripCurrentDelay">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Latest Realtime Stop</p>
+                            <h3 id="tripLatestRealtimeStop">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Start Stop</p>
+                            <h3 id="tripStartStop">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>End Stop</p>
+                            <h3 id="tripEndStop">--</h3>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="trip-layout">
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <h2>Journey Map</h2>
+                            <p>Scheduled route path and stop coordinates</p>
+                        </div>
+                        <div id="journeyMap" class="journey-map"></div>
+                        <div class="map-legend">
+                            <span><span class="legend-stop"></span> Scheduled Stop</span>
+                            <span><span class="legend-latest"></span> Latest Realtime Update</span>
+                            <span><span class="legend-route"></span> Scheduled Route</span>
+                            <span><span class="legend-vehicle"></span> Live Vehicle Position</span>
+                        </div>
+                        <p class="map-note" id="journeyMapNote">Vehicle GPS position is not provided by this feed. The highlighted stop represents the latest available realtime stop update.</p>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <h2>Stop Timeline</h2>
+                            <p>Scheduled service times with available realtime delay updates</p>
+                        </div>
+                        <div class="timeline" id="stopTimeline"></div>
+                    </article>
+                </section>
+            </section>
+
+            <section class="view" id="routesView">
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h2>Routes</h2>
+                        <p>Historical and realtime route analytics</p>
+                    </div>
+
+                    <div class="table-controls routes-controls">
+                        <label for="routeSearch">Search</label>
+                        <input type="search" id="routeSearch" placeholder="Route number or route name">
+
+                        <label for="routeStatusFilter">Status</label>
+                        <select id="routeStatusFilter">
+                            <option value="all">All statuses</option>
+                            <option value="On Time">On Time</option>
+                            <option value="Delayed">Delayed</option>
+                            <option value="Severe Delay">Severe Delay</option>
+                        </select>
+
+                        <label for="routeSort">Sort</label>
+                        <select id="routeSort">
+                            <option value="realtime-desc">Realtime delay: high to low</option>
+                            <option value="realtime-asc">Realtime delay: low to high</option>
+                            <option value="historical-desc">Historical delay: high to low</option>
+                            <option value="route-asc">Route: A to Z</option>
+                        </select>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Route</th>
+                                    <th>Historical Avg Delay</th>
+                                    <th>Realtime Avg Delay</th>
+                                    <th>Historical Max Delay</th>
+                                    <th>Realtime Max Delay</th>
+                                    <th>Delayed Trips</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="routesBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="panel hidden" id="routeAnalyticsPanel">
+                    <div class="panel-heading split-heading">
+                        <div>
+                            <h2 id="routePanelTitle">Route Analytics</h2>
+                            <p id="routePanelSubtitle">Selected route delay summary</p>
+                        </div>
+                        <button type="button" class="secondary-button" id="closeRoutePanelButton">Close</button>
+                    </div>
+                    <div class="detail-grid">
+                        <article class="detail-card">
+                            <p>Historical Average</p>
+                            <h3 id="selectedHistoricalAverage">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Realtime Average</p>
+                            <h3 id="selectedRealtimeAverage">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Historical Maximum</p>
+                            <h3 id="selectedHistoricalMaximum">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Realtime Maximum</p>
+                            <h3 id="selectedRealtimeMaximum">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Delayed Trips</p>
+                            <h3 id="selectedDelayedTrips">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Current Status</p>
+                            <h3 id="selectedRouteStatus">--</h3>
+                        </article>
+                        <article class="detail-card">
+                            <p>Difference</p>
+                            <h3 id="selectedRouteDifference">--</h3>
+                        </article>
+                    </div>
+                </section>
+            </section>
+
+            <section class="view" id="analyticsView">
+                <section class="chart-grid">
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <h2>Realtime Delay by Route</h2>
+                            <p>Top routes by realtime average delay</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="realtimeRouteChart"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-heading">
+                            <h2>Historical vs Realtime Delay</h2>
+                            <p>Route-level historical and realtime comparison</p>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="comparisonRouteChart"></canvas>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h2>Top Delayed Routes</h2>
+                        <p>Routes with the highest realtime average delay</p>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Route</th>
+                                    <th>Realtime Avg Delay</th>
+                                    <th>Historical Avg Delay</th>
+                                    <th>Difference</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topDelayedRoutesBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js?v=9"></script>
+</body>
+</html>

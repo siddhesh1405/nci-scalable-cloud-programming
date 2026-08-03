@@ -1,7 +1,54 @@
-venv/
-.env
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Virtual environments
+venv/
+venv311/
+.venv/
+
+# Environment variables / credentials
+.env
+.env.*
+!.env.example
+
+# macOS
 .DS_Store
 
+# IDE
+.vscode/
+.idea/
+
+# Realtime generated Kinesis data
+data/stream_input/
+
+# Large downloaded GTFS static dataset
+data/gtfs_static/GTFS_Realtime/
+
+# Spark runtime/checkpoint data
+checkpoint/
+checkpoints/
+spark-warehouse/
+.metals/
+
+# Logs
+*.log
+
+# Downloaded Firehose/S3 batch data
+data/batch_input/
+
+# Spark generated outputs
+data/batch_output/
+data/speed_output/
+
+# macOS metadata extracted from GTFS archive
+data/gtfs_static/__MACOSX/
+
+# Local Firehose test files
+data/firehose_test.json
+data/firehose_test.json.gz
+
+# Captured binary realtime feed
 data/live_feed.pb
